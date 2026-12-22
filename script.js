@@ -22,7 +22,26 @@ function displayInvoices() {
     ).size;
 
     document.getElementById("totalCustomers").textContent = totalCustomers;
+    const totalPaid = invoices.reduce(function(sum, invoice) {
+    const paid = invoice.amountPaid !== undefined
+        ? invoice.amountPaid
+        : (invoice.status === "Paid" ? invoice.total : 0);
 
+    return sum + paid;
+}, 0);
+
+document.getElementById("totalPaid").textContent =
+    "GH₵ " + totalPaid.toFixed(2);
+const totalOutstanding = invoices.reduce(function(sum, invoice) {
+    const paid = invoice.amountPaid !== undefined
+        ? invoice.amountPaid
+        : (invoice.status === "Paid" ? invoice.total : 0);
+
+    return sum + (invoice.total - paid);
+}, 0);
+
+document.getElementById("totalOutstanding").textContent =
+    "GH₵ " + totalOutstanding.toFixed(2);
     if (invoices.length === 0) {
         invoiceList.innerHTML = `
             <tr>
@@ -32,15 +51,31 @@ function displayInvoices() {
         return;
     }
 
-    invoices.forEach(function(invoice) {
+const searchTerm = document.getElementById("searchInvoice").value.trim().toLowerCase();
+const selectedStatus = document.getElementById("statusFilter").value;
+
+const filteredInvoices = invoices.filter(function(invoice) {
+    const matchesSearch =
+        String(invoice.number).toLowerCase().includes(searchTerm) ||
+        String(invoice.customer).toLowerCase().includes(searchTerm);
+
+    const matchesStatus =
+        selectedStatus === "All" ||
+        (invoice.status || "Unpaid") === selectedStatus;
+
+    return matchesSearch && matchesStatus;
+});
+
+filteredInvoices.forEach(function(invoice) {
         const row = document.createElement("tr");
 
         const values = [
-            invoice.number,
-            invoice.customer,
-            invoice.date,
-            "GH₵ " + invoice.total.toFixed(2)
-        ];
+    invoice.number,
+    invoice.customer,
+    invoice.date,
+    "GH₵ " + invoice.total.toFixed(2),
+    invoice.status || "Unpaid"
+];
 
         values.forEach(function(value) {
             const cell = document.createElement("td");
@@ -49,6 +84,50 @@ function displayInvoices() {
         });
 
         const actionCell = document.createElement("td");
+        const statusButton = document.createElement("button");
+statusButton.textContent = invoice.status || "Unpaid";
+
+statusButton.addEventListener("click", function() {
+    const newStatus = prompt(
+        "Enter payment status: Unpaid, Partially Paid, or Paid",
+        invoice.status || "Unpaid"
+    );
+
+if (newStatus !== null) {
+    const cleanStatus = newStatus.trim().toLowerCase();
+
+if (cleanStatus === "paid") {
+    invoice.status = "Paid";
+    invoice.amountPaid = invoice.total;
+
+} else if (cleanStatus === "unpaid") {
+    invoice.status = "Unpaid";
+    invoice.amountPaid = 0;
+
+} else if (cleanStatus === "partially paid") {
+    const payment = Number(prompt(
+        "Enter the amount the customer has paid:",
+        invoice.amountPaid || 0
+    ));
+
+    if (!Number.isFinite(payment) || payment <= 0 || payment >= invoice.total) {
+        alert("Enter an amount greater than zero and less than the invoice total.");
+        return;
+    }
+
+    invoice.status = "Partially Paid";
+    invoice.amountPaid = payment;
+
+} else {
+    alert("Please enter Paid, Partially Paid, or Unpaid.");
+    return;
+}
+
+    localStorage.setItem("invoices", JSON.stringify(invoices));
+    displayInvoices();
+}
+});
+
 const printButton = document.createElement("button");
 printButton.textContent = "Print";
 
@@ -79,6 +158,47 @@ alert("Opening print preview...");
     document.body.removeChild(printArea);
 });
 actionCell.appendChild(printButton);
+const pdfButton = document.createElement("button");
+pdfButton.textContent = "Download PDF";
+
+pdfButton.addEventListener("click", function() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const amountPaid = invoice.amountPaid !== undefined
+        ? invoice.amountPaid
+        : (invoice.status === "Paid" ? invoice.total : 0);
+
+    const balance = invoice.total - amountPaid;
+
+    doc.setFontSize(20);
+    doc.text("InvoiceHub", 20, 20);
+
+    doc.setFontSize(16);
+    doc.text("INVOICE", 20, 35);
+
+    doc.setFontSize(11);
+    doc.text("Invoice Number: " + invoice.number, 20, 50);
+    doc.text("Date: " + invoice.date, 20, 60);
+
+    doc.text("Customer Details", 20, 75);
+    doc.text("Name: " + invoice.customer, 20, 85);
+    doc.text("Email: " + invoice.email, 20, 95);
+
+    doc.text("Product or Service", 20, 110);
+    doc.text("Product: " + invoice.product, 20, 120);
+    doc.text("Quantity: " + invoice.quantity, 20, 130);
+    doc.text("Unit Price: GHS " + invoice.price.toFixed(2), 20, 140);
+
+    doc.text("Total: GHS " + invoice.total.toFixed(2), 20, 155);
+    doc.text("Amount Paid: GHS " + amountPaid.toFixed(2), 20, 165);
+    doc.text("Balance Due: GHS " + balance.toFixed(2), 20, 175);
+    doc.text("Payment Status: " + invoice.status, 20, 185);
+
+    doc.save("Invoice-" + invoice.number + ".pdf");
+});
+
+actionCell.appendChild(pdfButton);
         const viewButton = document.createElement("button");
         viewButton.textContent = "View";
 
@@ -92,7 +212,9 @@ actionCell.appendChild(printButton);
                 "\nProduct: " + invoice.product +
                 "\nQuantity: " + invoice.quantity +
                 "\nUnit Price: GH₵ " + invoice.price.toFixed(2) +
-                "\nTotal: GH₵ " + invoice.total.toFixed(2)
+                "\nTotal: GH₵ " + invoice.total.toFixed(2) +
+"\nAmount Paid: GH₵ " + (invoice.amountPaid || 0).toFixed(2) +
+"\nBalance Due: GH₵ " + (invoice.total - (invoice.amountPaid || 0)).toFixed(2)
             );
         });
 const editButton = document.createElement("button");
@@ -119,7 +241,23 @@ editButton.addEventListener("click", function() {
 
     const newPrice = Number(prompt("Enter unit price:", invoice.price));
     if (!Number.isFinite(newPrice) || newPrice < 0) return;
+const newTotal = newQuantity * newPrice;
 
+const currentPaid = invoice.amountPaid !== undefined
+    ? invoice.amountPaid
+    : (invoice.status === "Paid" ? invoice.total : 0);
+
+const newAmountPaid = Number(prompt(
+    "Enter amount already paid:",
+    currentPaid
+));
+
+if (!Number.isFinite(newAmountPaid) ||
+    newAmountPaid < 0 ||
+    newAmountPaid > newTotal) {
+    alert("Invalid amount paid.");
+    return;
+}
     invoice.customer = newCustomer.trim();
     invoice.email = newEmail.trim();
     invoice.number = newNumber.trim();
@@ -128,7 +266,15 @@ editButton.addEventListener("click", function() {
     invoice.quantity = newQuantity;
     invoice.price = newPrice;
     invoice.total = newQuantity * newPrice;
+invoice.amountPaid = newAmountPaid;
 
+if (newAmountPaid === invoice.total) {
+    invoice.status = "Paid";
+} else if (newAmountPaid > 0) {
+    invoice.status = "Partially Paid";
+} else {
+    invoice.status = "Unpaid";
+}
     localStorage.setItem("invoices", JSON.stringify(invoices));
 
     displayInvoices();
@@ -151,12 +297,23 @@ actionCell.appendChild(editButton);
 
         actionCell.appendChild(viewButton);
         actionCell.appendChild(deleteButton);
-
+const statusCell = document.createElement("td");
+statusCell.appendChild(statusButton);
+row.appendChild(statusCell);
         row.appendChild(actionCell);
         invoiceList.appendChild(row);
     });
 }
+const searchInput = document.getElementById("searchInvoice");
 
+searchInput.addEventListener("input", function() {
+    displayInvoices();
+});
+const statusFilter = document.getElementById("statusFilter");
+
+statusFilter.addEventListener("change", function() {
+    displayInvoices();
+});
 invoiceForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
@@ -167,19 +324,25 @@ invoiceForm.addEventListener("submit", function(event) {
     const product = document.getElementById("product").value;
     const quantity = Number(document.getElementById("quantity").value);
     const price = Number(document.getElementById("price").value);
-
+const amountPaid = Number(document.getElementById("amountPaid").value);
     const total = quantity * price;
-
+if (amountPaid > total || amountPaid < 0) {
+    alert("Amount paid cannot be greater than the invoice total or less than zero.");
+    return;
+}
     const invoice = {
-        customer: customer,
-        email: email,
-        number: number,
-        date: date,
-        product: product,
-        quantity: quantity,
-        price: price,
-        total: total
-    };
+    customer: customer,
+    email: email,
+    number: number,
+    date: date,
+    product: product,
+    quantity: quantity,
+    price: price,
+    total: total,
+    amountPaid: amountPaid,
+    status: amountPaid >= total ? "Paid" :
+            amountPaid > 0 ? "Partially Paid" : "Unpaid"
+};
 
     invoices.push(invoice);
 
