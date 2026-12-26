@@ -12,20 +12,25 @@ body {
 }
 
 .header {
-    background: #142b52;
+    background: linear-gradient(135deg, #142b52, #234b83);
     color: white;
-    padding: 25px 20px;
+    padding: 30px 20px;
     text-align: center;
+    border-bottom: 3px solid #4f8cff;
 }
 
 .header h1 {
-    font-size: 28px;
-    margin-bottom: 6px;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
 }
 
 .header p {
     color: #cbd8ed;
     font-size: 14px;
+    margin: 0;
+    letter-spacing: 0.5px;
 }
 
 .container {
@@ -145,4 +150,14 @@ th {
     .invoice-section {
         padding: 15px;
     }
+}
+.logo {
+    width: 320px;
+    max-width: 95%;
+    height: auto;
+    display: block;
+    margin: 0 auto 15px;
+    background: white;
+    padding: 10px;
+    border-radius: 12px;
 }

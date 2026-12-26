@@ -10,23 +10,24 @@
 <body>
 
     <header class="header">
-        <h1>InvoiceHub</h1>
-        <p>Smart Invoice Management</p>
+        
+        <img src="invoicehub-logo.png" alt="InvoiceHub Logo" class="logo">
+<p>Smart Invoice Management</p>
     </header>
 
     <main class="container">
 
         <section class="dashboard">
             <div class="stat-card">
-                <h3>Total Invoices</h3>
-                <p id="totalInvoices">0</p>
-            </div>
+    <h3>📄 Total Invoices</h3>
+    <p id="totalInvoices">0</p>
+</div>
            <div class="stat-card">
-    <h3>Total Paid</h3>
+<h3>💰 Total Paid</h3>
     <p id="totalPaid">GH₵ 0.00</p>
 </div>
 <div class="stat-card">
-    <h3>Total Outstanding</h3>
+    <h3>⏳ Total Outstanding</h3>
     <p id="totalOutstanding">GH₵ 0.00</p>
 </div>
 
@@ -36,7 +37,7 @@
             </div>
 
             <div class="stat-card">
-                <h3>Total Customers</h3>
+                <h3>👥 Total Customers</h3>
                 <p id="totalCustomers">0</p>
             </div>
         </section>
@@ -104,7 +105,22 @@
                 </table>
             </div>
         </section>
+        <section class="invoice-section">
+            <h2>⚙️ Business Settings</h2>
 
+            <form id="settingsForm">
+                <label>Business Name</label>
+                <input type="text" id="businessName" placeholder="Enter business name">
+
+                <label>Business Email</label>
+                <input type="email" id="businessEmail" placeholder="Enter business email">
+
+                <label>Business Phone</label>
+                <input type="tel" id="businessPhone" placeholder="Enter phone number">
+
+                <button type="submit">Save Settings</button>
+            </form>
+        </section>
     </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
    <script src="./script.js"></script>

@@ -132,21 +132,40 @@ const printButton = document.createElement("button");
 printButton.textContent = "Print";
 
 printButton.addEventListener("click", function() {
-    const printContent = `
-        <h1>InvoiceHub</h1>
-        <h2>INVOICE</h2>
-        <hr>
-        <p><strong>Invoice Number:</strong> ${invoice.number}</p>
-        <p><strong>Date:</strong> ${invoice.date}</p>
-        <h3>Customer Details</h3>
-        <p>${invoice.customer}</p>
-        <p>${invoice.email}</p>
-        <h3>Product or Service</h3>
-        <p>${invoice.product}</p>
-        <p>Quantity: ${invoice.quantity}</p>
-        <p>Unit Price: GH₵ ${invoice.price.toFixed(2)}</p>
-        <h2>Total: GH₵ ${invoice.total.toFixed(2)}</h2>
-    `;
+    const businessSettings = JSON.parse(
+    localStorage.getItem("businessSettings")
+) || {};
+
+const amountPaid = invoice.amountPaid !== undefined
+    ? invoice.amountPaid
+    : (invoice.status === "Paid" ? invoice.total : 0);
+
+const balance = invoice.total - amountPaid;
+
+const printContent = `
+    <h1>InvoiceHub</h1>
+    <h2>${businessSettings.businessName || "Your Business Name"}</h2>
+    <p>${businessSettings.businessEmail || ""}</p>
+    <p>${businessSettings.businessPhone || ""}</p>
+    <hr>
+
+    <h2>INVOICE</h2>
+    <p><strong>Invoice Number:</strong> ${invoice.number}</p>
+    <p><strong>Date:</strong> ${invoice.date}</p>
+
+    <h3>Customer Details</h3>
+    <p>${invoice.customer}</p>
+    <p>${invoice.email}</p>
+
+    <h3>Product or Service</h3>
+    <p>${invoice.product}</p>
+    <p>Quantity: ${invoice.quantity}</p>
+    <p>Unit Price: GH₵ ${invoice.price.toFixed(2)}</p>
+
+    <h2>Total: GH₵ ${invoice.total.toFixed(2)}</h2>
+    <p>Amount Paid: GH₵ ${amountPaid.toFixed(2)}</p>
+    <p>Balance Due: GH₵ ${balance.toFixed(2)}</p>
+`;
 
     const printArea = document.createElement("div");
     printArea.innerHTML = printContent;
@@ -356,3 +375,37 @@ if (amountPaid > total || amountPaid < 0) {
 });
 
 displayInvoices();
+// BUSINESS SETTINGS
+// LOAD SAVED BUSINESS SETTINGS
+
+const savedSettings = JSON.parse(
+    localStorage.getItem("businessSettings")
+) || {};
+
+document.getElementById("businessName").value =
+    savedSettings.businessName || "";
+
+document.getElementById("businessEmail").value =
+    savedSettings.businessEmail || "";
+
+document.getElementById("businessPhone").value =
+    savedSettings.businessPhone || "";
+const settingsForm = document.getElementById("settingsForm");
+
+settingsForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const businessName = document.getElementById("businessName").value.trim();
+    const businessEmail = document.getElementById("businessEmail").value.trim();
+    const businessPhone = document.getElementById("businessPhone").value.trim();
+
+    const settings = {
+        businessName: businessName,
+        businessEmail: businessEmail,
+        businessPhone: businessPhone
+    };
+
+    localStorage.setItem("businessSettings", JSON.stringify(settings));
+
+    alert("Business Settings Saved Successfully!");
+});
